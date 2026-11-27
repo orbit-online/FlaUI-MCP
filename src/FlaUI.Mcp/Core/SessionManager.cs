@@ -13,6 +13,7 @@ public class SessionManager : IDisposable
     private readonly UIA3Automation _automation;
     private readonly Dictionary<string, FlaUIApplication> _applications = new();
     private readonly Dictionary<string, Window> _windows = new();
+    private readonly Dictionary<IntPtr, string> _handlesByHwnd = new();
     private int _windowCounter = 0;
 
     public SessionManager()
@@ -113,11 +114,40 @@ public class SessionManager : IDisposable
         return (handle, window);
     }
 
+    /// <summary>
+    /// Register a window and return its handle. A window that is already registered (same native window handle)
+    /// keeps its handle, so repeated snapshots and window listings don't pile up handles and stale element refs.
+    /// </summary>
     public string RegisterWindow(Window window)
     {
+        var hwnd = IntPtr.Zero;
+        try { hwnd = window.Properties.NativeWindowHandle.ValueOrDefault; } catch { }
+
+        if (hwnd != IntPtr.Zero && _handlesByHwnd.TryGetValue(hwnd, out var existing))
+        {
+            _windows[existing] = window;
+            return existing;
+        }
+
         var handle = $"w{++_windowCounter}";
         _windows[handle] = window;
+        if (hwnd != IntPtr.Zero)
+        {
+            _handlesByHwnd[hwnd] = handle;
+        }
         return handle;
+    }
+
+    /// <summary>
+    /// Forget a window handle, e.g. after its window closed
+    /// </summary>
+    public void UnregisterWindow(string handle)
+    {
+        _windows.Remove(handle);
+        foreach (var hwnd in _handlesByHwnd.Where(kv => kv.Value == handle).Select(kv => kv.Key).ToList())
+        {
+            _handlesByHwnd.Remove(hwnd);
+        }
     }
 
     public Window? GetWindow(string handle)
@@ -170,7 +200,7 @@ public class SessionManager : IDisposable
             throw new Exception($"Window not found: {handle}");
         }
         window.Close();
-        _windows.Remove(handle);
+        UnregisterWindow(handle);
     }
 
     public void Dispose()
@@ -181,6 +211,7 @@ public class SessionManager : IDisposable
         }
         _applications.Clear();
         _windows.Clear();
+        _handlesByHwnd.Clear();
         _automation.Dispose();
     }
 }
