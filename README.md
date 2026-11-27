@@ -103,6 +103,7 @@ Or using `dotnet run`:
 | `windows_launch` | Launch a Windows application |
 | `windows_snapshot` | Get accessibility tree with element refs |
 | `windows_click` | Click an element by ref |
+| `windows_expand` | Expand, collapse or toggle an element by ref (ExpandCollapse pattern) |
 | `windows_type` | Type text into an element |
 | `windows_send_keys` | Send key presses or key chords (for example `Ctrl+A`) |
 | `windows_fill` | Clear and fill a text field |
