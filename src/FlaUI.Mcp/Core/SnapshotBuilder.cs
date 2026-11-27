@@ -1,5 +1,7 @@
 using System.Text;
+using FlaUI.Core;
 using FlaUI.Core.AutomationElements;
+using FlaUI.Core.Conditions;
 using FlaUI.Core.Definitions;
 
 namespace PlaywrightWindows.Mcp.Core;
@@ -10,30 +12,103 @@ namespace PlaywrightWindows.Mcp.Core;
 public class SnapshotBuilder
 {
     public const int DefaultMaxDepth = 10;
+    public const int DefaultMaxNodes = 1000;
 
     private readonly ElementRegistry _elementRegistry;
     private readonly int _maxDepth;
+    private readonly int _maxNodes;
+    private int _nodeCount;
+    private bool _truncated;
 
-    public SnapshotBuilder(ElementRegistry elementRegistry, int maxDepth = DefaultMaxDepth)
+    public SnapshotBuilder(ElementRegistry elementRegistry, int maxDepth = DefaultMaxDepth, int maxNodes = DefaultMaxNodes)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(maxDepth);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxNodes);
         _elementRegistry = elementRegistry;
         _maxDepth = maxDepth;
+        _maxNodes = maxNodes;
     }
 
-    public string BuildSnapshot(string windowHandle, AutomationElement root)
+    /// <summary>
+    /// Snapshot the tree under root. With clearWindow the window's earlier refs are dropped (a snapshot of the whole
+    /// window); without it they stay valid and new refs continue the window's numbering (a snapshot of a subtree).
+    /// </summary>
+    public string BuildSnapshot(string windowHandle, AutomationElement root, bool clearWindow = true)
     {
-        // Clear previous elements for this window
-        _elementRegistry.ClearWindow(windowHandle);
+        if (clearWindow)
+        {
+            _elementRegistry.ClearWindow(windowHandle);
+        }
+        _nodeCount = 0;
+        _truncated = false;
 
         var sb = new StringBuilder();
-        BuildElementSnapshot(sb, windowHandle, root, 0);
+
+        // Fetch every property and pattern the snapshot reads in the same cross-process call that finds an
+        // element, instead of one call per property. The elements keep a live reference (Full), so tools can act
+        // on them later.
+        AutomationElement? cachedRoot = null;
+        var cacheRequest = CreateCacheRequest(root);
+        using (cacheRequest.Activate())
+        {
+            try
+            {
+                cachedRoot = root.FindFirst(TreeScope.Element, TrueCondition.Default);
+            }
+            catch
+            {
+                // The provider can't build a cache for the root
+            }
+            if (cachedRoot != null)
+            {
+                BuildElementSnapshot(sb, windowHandle, cachedRoot, 0);
+            }
+        }
+        if (cachedRoot == null)
+        {
+            BuildElementSnapshot(sb, windowHandle, root, 0);
+        }
+
+        if (_truncated)
+        {
+            sb.AppendLine($"- [snapshot truncated at {_maxNodes} elements: snapshot a subtree with ref=<element ref>, or raise maxNodes]");
+        }
         return sb.ToString();
+    }
+
+    private static CacheRequest CreateCacheRequest(AutomationElement root)
+    {
+        var properties = root.Automation.PropertyLibrary;
+        var patterns = root.Automation.PatternLibrary;
+        var cacheRequest = new CacheRequest
+        {
+            AutomationElementMode = AutomationElementMode.Full,
+            TreeScope = TreeScope.Element,
+        };
+        cacheRequest.Add(properties.Element.ControlType);
+        cacheRequest.Add(properties.Element.Name);
+        cacheRequest.Add(properties.Element.AutomationId);
+        cacheRequest.Add(properties.Element.IsEnabled);
+        cacheRequest.Add(properties.Element.IsOffscreen);
+        cacheRequest.Add(patterns.ValuePattern);
+        cacheRequest.Add(properties.Value.IsReadOnly);
+        cacheRequest.Add(patterns.TogglePattern);
+        cacheRequest.Add(properties.Toggle.ToggleState);
+        cacheRequest.Add(patterns.SelectionItemPattern);
+        cacheRequest.Add(properties.SelectionItem.IsSelected);
+        cacheRequest.Add(patterns.ExpandCollapsePattern);
+        cacheRequest.Add(properties.ExpandCollapse.ExpandCollapseState);
+        return cacheRequest;
     }
 
     private void BuildElementSnapshot(StringBuilder sb, string windowHandle, AutomationElement element, int depth)
     {
         if (depth > _maxDepth) return;
+        if (_nodeCount >= _maxNodes)
+        {
+            _truncated = true;
+            return;
+        }
 
         // Skip elements with no meaningful content
         var name = GetElementName(element);
@@ -44,19 +119,22 @@ public class SnapshotBuilder
 
         // Register element and get ref
         var refId = _elementRegistry.Register(windowHandle, element);
+        _nodeCount++;
 
         // Build the line
         var indent = new string(' ', depth * 2);
         var line = BuildElementLine(element, refId, name, role);
         sb.AppendLine($"{indent}- {line}");
 
-        // Process children
+        // Process children; at the depth limit they wouldn't be shown, so don't fetch them
+        if (depth == _maxDepth) return;
         try
         {
             var children = element.FindAllChildren();
             foreach (var child in children)
             {
                 BuildElementSnapshot(sb, windowHandle, child, depth + 1);
+                if (_truncated) return;
             }
         }
         catch

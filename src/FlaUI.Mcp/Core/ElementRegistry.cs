@@ -49,6 +49,15 @@ public class ElementRegistry
     }
 
     /// <summary>
+    /// The window handle a ref belongs to ("w1" for "w1e5")
+    /// </summary>
+    public static string? WindowHandleOf(string refId)
+    {
+        var e = refId.LastIndexOf('e');
+        return refId.StartsWith('w') && e > 1 ? refId[..e] : null;
+    }
+
+    /// <summary>
     /// Check if a ref exists
     /// </summary>
     public bool HasElement(string refId)

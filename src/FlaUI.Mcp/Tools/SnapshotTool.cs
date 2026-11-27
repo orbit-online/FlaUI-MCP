@@ -41,6 +41,19 @@ public class SnapshotTool : ToolBase
                 description = $"Maximum number of child levels to include (default: {SnapshotBuilder.DefaultMaxDepth}).",
                 minimum = 0,
                 @default = SnapshotBuilder.DefaultMaxDepth
+            },
+            maxNodes = new
+            {
+                type = "integer",
+                description = $"Maximum number of elements to include (default: {SnapshotBuilder.DefaultMaxNodes}). A truncated snapshot says so on its last line.",
+                minimum = 1,
+                @default = SnapshotBuilder.DefaultMaxNodes
+            },
+            @ref = new
+            {
+                type = "string",
+                description = "Snapshot only the subtree under this element ref (e.g. one ribbon tab or a dialog pane). " +
+                              "Other refs of the window stay valid. Overrides handle."
             }
         }
     };
@@ -52,6 +65,22 @@ public class SnapshotTool : ToolBase
         try
         {
             var maxDepth = GetArgument<int?>(arguments, "maxDepth") ?? SnapshotBuilder.DefaultMaxDepth;
+            var maxNodes = GetArgument<int?>(arguments, "maxNodes") ?? SnapshotBuilder.DefaultMaxNodes;
+
+            var refId = GetStringArgument(arguments, "ref");
+            if (!string.IsNullOrEmpty(refId))
+            {
+                var element = _elementRegistry.GetElement(refId);
+                var refHandle = ElementRegistry.WindowHandleOf(refId);
+                if (element == null || refHandle == null)
+                {
+                    return Task.FromResult(ErrorResult($"Element not found: {refId}. Run windows_snapshot to refresh element refs."));
+                }
+                var subtree = new SnapshotBuilder(_elementRegistry, maxDepth, maxNodes)
+                    .BuildSnapshot(refHandle, element, clearWindow: false);
+                return Task.FromResult(TextResult(subtree));
+            }
+
             FlaUI.Core.AutomationElements.Window? window = null;
 
             if (!string.IsNullOrEmpty(handle))
@@ -92,7 +121,7 @@ public class SnapshotTool : ToolBase
                 handle = _sessionManager.RegisterWindow(window);
             }
 
-            var snapshot = new SnapshotBuilder(_elementRegistry, maxDepth).BuildSnapshot(handle!, window);
+            var snapshot = new SnapshotBuilder(_elementRegistry, maxDepth, maxNodes).BuildSnapshot(handle!, window);
             return Task.FromResult(TextResult(snapshot));
         }
         catch (Exception ex)

@@ -115,8 +115,11 @@ Or using `dotnet run`:
 | `windows_batch` | Execute multiple actions in one call |
 
 `windows_snapshot` accepts an optional `maxDepth` argument to include more or
-fewer levels of the accessibility tree. It defaults to `10`; `windows_batch`
-snapshot actions accept the same argument.
+fewer levels of the accessibility tree. It defaults to `10`. `maxNodes` caps
+the number of elements (default `1000`); a truncated snapshot says so on its
+last line. `ref` snapshots only the subtree under an element, such as one
+ribbon tab, and leaves the window's other refs valid. `windows_batch`
+snapshot actions accept the same arguments.
 
 `windows_screenshot` supports an optional `background: true` argument when a
 window `handle` is provided. This uses native background capture when available

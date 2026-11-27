@@ -49,7 +49,7 @@ public class BatchTool : ToolBase
                         @ref = new
                         {
                             type = "string",
-                            description = "Element ref for click/type/fill actions"
+                            description = "Element ref for click/type/fill actions; for snapshot, the subtree to snapshot"
                         },
                         text = new
                         {
@@ -77,6 +77,13 @@ public class BatchTool : ToolBase
                             description = $"Maximum number of child levels to include in a snapshot (default: {SnapshotBuilder.DefaultMaxDepth}).",
                             minimum = 0,
                             @default = SnapshotBuilder.DefaultMaxDepth
+                        },
+                        maxNodes = new
+                        {
+                            type = "integer",
+                            description = $"Maximum number of elements to include in a snapshot (default: {SnapshotBuilder.DefaultMaxNodes}).",
+                            minimum = 1,
+                            @default = SnapshotBuilder.DefaultMaxNodes
                         }
                     },
                     required = new[] { "action" }
@@ -237,6 +244,26 @@ public class BatchTool : ToolBase
 
     private string ExecuteSnapshot(JsonElement action)
     {
+        var maxDepth = action.TryGetProperty("maxDepth", out var maxDepthProp)
+            ? maxDepthProp.GetInt32()
+            : SnapshotBuilder.DefaultMaxDepth;
+        var maxNodes = action.TryGetProperty("maxNodes", out var maxNodesProp)
+            ? maxNodesProp.GetInt32()
+            : SnapshotBuilder.DefaultMaxNodes;
+
+        var refId = action.TryGetProperty("ref", out var refProp) ? refProp.GetString() : null;
+        if (!string.IsNullOrEmpty(refId))
+        {
+            var element = _elementRegistry.GetElement(refId);
+            var refHandle = ElementRegistry.WindowHandleOf(refId);
+            if (element == null || refHandle == null)
+            {
+                return $"Element not found: {refId}";
+            }
+            return "\n" + new SnapshotBuilder(_elementRegistry, maxDepth, maxNodes)
+                .BuildSnapshot(refHandle, element, clearWindow: false);
+        }
+
         var handle = action.TryGetProperty("handle", out var handleProp) ? handleProp.GetString() : null;
         
         Window? window = null;
@@ -273,10 +300,7 @@ public class BatchTool : ToolBase
             return "No window found";
         }
 
-        var maxDepth = action.TryGetProperty("maxDepth", out var maxDepthProp)
-            ? maxDepthProp.GetInt32()
-            : SnapshotBuilder.DefaultMaxDepth;
-        var snapshot = new SnapshotBuilder(_elementRegistry, maxDepth).BuildSnapshot(handle!, window);
+        var snapshot = new SnapshotBuilder(_elementRegistry, maxDepth, maxNodes).BuildSnapshot(handle!, window);
         return $"\n{snapshot}";
     }
 }
