@@ -1,0 +1,57 @@
+[
+  {
+    "pname": "FlaUI.Core",
+    "version": "5.0.0",
+    "hash": "sha256-GRzGXqggNrd/GHLm1Ov3Q9PRIIlbui+lJI0SbNb1aKc="
+  },
+  {
+    "pname": "FlaUI.UIA3",
+    "version": "5.0.0",
+    "hash": "sha256-1dLgg1OaBL9skFN4Hf1HMyhUp2+uuOnDxozIIQn3EfI="
+  },
+  {
+    "pname": "Interop.UIAutomationClient",
+    "version": "10.19041.0",
+    "hash": "sha256-DS7RfbLLE6Ji8FgKuZLbh1d2UcJamJkFPfQRS02f87E="
+  },
+  {
+    "pname": "Microsoft.AspNetCore.App.Runtime.win-x64",
+    "version": "10.0.14",
+    "hash": "sha256-kWOKyDgsQ35xwHOaDjEjKQ+b9IvNAeYWNSqGrdVXEIk="
+  },
+  {
+    "pname": "Microsoft.NETCore.App.Host.win-x64",
+    "version": "10.0.14",
+    "hash": "sha256-KkVHsObPDdFecjUx2qVFDZnU4VEQWuwNMfKwx8+yhts="
+  },
+  {
+    "pname": "Microsoft.NETCore.App.Runtime.win-x64",
+    "version": "10.0.14",
+    "hash": "sha256-o+phtKLabSjlYt0c2s+A603WuXJ7CitH+darqQ27yx8="
+  },
+  {
+    "pname": "Microsoft.Win32.SystemEvents",
+    "version": "10.0.2",
+    "hash": "sha256-zcL1+QbI452viyARfy6kNsdOuR2dRR86ex9vmAY81T8="
+  },
+  {
+    "pname": "Microsoft.WindowsDesktop.App.Ref",
+    "version": "10.0.14",
+    "hash": "sha256-Z8cQ60pe4Opa5jdSI7Vi2tcX0h/b2ythN0/5lG1c674="
+  },
+  {
+    "pname": "Microsoft.WindowsDesktop.App.Runtime.win-x64",
+    "version": "10.0.14",
+    "hash": "sha256-ptujyouLW3lFOZVF2IHgrClHRqdXHyIJmBk01J7P6Mw="
+  },
+  {
+    "pname": "System.Drawing.Common",
+    "version": "10.0.2",
+    "hash": "sha256-QcVuJ6HRlLndqDV271wopdBFZKTvrc4ImqvlTlOvZVA="
+  },
+  {
+    "pname": "System.Management",
+    "version": "8.0.0",
+    "hash": "sha256-HwpfDb++q7/vxR6q57mGFgl5U0vxy+oRJ6orFKORfP0="
+  }
+]
