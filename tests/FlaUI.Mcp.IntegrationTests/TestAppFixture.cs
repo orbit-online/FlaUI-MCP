@@ -104,8 +104,8 @@ public class TestAppFixture : IAsyncLifetime
 
         var searchPaths = new[]
         {
-            Path.Combine(dir.FullName, "tests", "TestApps", appName, "bin", "Debug", "net8.0-windows", $"{appName}.exe"),
-            Path.Combine(dir.FullName, "tests", "TestApps", appName, "bin", "Release", "net8.0-windows", $"{appName}.exe"),
+            Path.Combine(dir.FullName, "tests", "TestApps", appName, "bin", "Debug", "net10.0-windows", $"{appName}.exe"),
+            Path.Combine(dir.FullName, "tests", "TestApps", appName, "bin", "Release", "net10.0-windows", $"{appName}.exe"),
         };
 
         return searchPaths.FirstOrDefault(File.Exists);
